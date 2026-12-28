@@ -255,9 +255,17 @@ button:active{transform:scale(.98)}
   function bindModePicker(){
     $('timedModeBtn').addEventListener('click',()=>setMode('timed'));
     $('endlessModeBtn').addEventListener('click',()=>setMode('endless'));
+
     setMode(gameMode);
-    $('playerNickname').value =  localStorage.getItem('chestnutDefenseNickname') || '';
-    $('submitScoreBtn').addEventListener('click', submitScore);
+
+    if($('playerNickname')){
+      $('playerNickname').value =
+        localStorage.getItem('chestnutDefenseNickname') || '';
+    }
+
+    if($('submitScoreBtn')){
+      $('submitScoreBtn').addEventListener('click',submitScore);
+    }
   }
   function showModeMenu(){
     $('modal').innerHTML = '<div class="big">🐜🌰🐜</div><h2>選擇防衛模式</h2>' +
