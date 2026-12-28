@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#21172c">
+<title>栗子防衛戰：蟻群大暴走</title>
+<style>
+:root{--bg:#21172c;--panel:#30223d;--gold:#ffc96b;--mint:#8de1ba;--ink:#fff4df;--muted:#c7b8cf;--red:#ff7c78}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#49304d 0%,#21172c 65%);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;min-height:100vh;padding:16px 12px 24px}
+.wrap{max-width:860px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 2px 12px}
+h1{font-size:clamp(22px,5vw,32px);margin:0;letter-spacing:.5px}
+.subtitle{font-size:13px;color:var(--muted);margin-top:4px}
+.pill{border:1px solid #765b7b;background:#392942;border-radius:999px;padding:7px 11px;font-size:12px;white-space:nowrap}
+.panel{background:linear-gradient(155deg,#382844,#2a2036);border:1px solid #604b68;border-radius:20px;padding:12px;box-shadow:0 12px 30px #100b173d}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#211a2b;border:1px solid #57435e;border-radius:13px;padding:8px 6px;text-align:center}
+.stat .label{font-size:11px;color:var(--muted)}
+.stat .value{font-size:21px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+#timeValue{color:var(--gold)} #lifeValue{color:var(--red)} #scoreValue{color:var(--mint)}
+.gamebox{position:relative;border-radius:16px;overflow:hidden;background:#17251f;border:1px solid #6d6b54;touch-action:manipulation}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:manipulation}
+#banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#21172ce8;border:1px solid #806683;border-radius:999px;padding:6px 12px;font-size:12px;white-space:nowrap;pointer-events:none}
+.controls{display:flex;gap:9px;margin-top:10px}
+button{font:inherit;border:0;border-radius:13px;padding:12px 14px;font-weight:800;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+#startBtn{flex:1;background:linear-gradient(135deg,#ffd77e,#f2a94d);color:#38223a}
+#shockBtn{width:150px;background:#71518b;color:white;border:1px solid #a17db6}
+#shockBtn:disabled{opacity:1;filter:none;cursor:default}
+#fullBtn{width:124px;background:#4b705e;color:#f0ffe8;border:1px solid #6f9d82}
+.help{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tip{background:#211a2b;border:1px solid #55415e;padding:9px 10px;border-radius:12px;font-size:12px;color:var(--muted);line-height:1.5}
+.tip b{color:var(--ink)}
+#status{min-height:24px;text-align:center;color:var(--gold);font-weight:700;font-size:13px;padding-top:8px}
+.overlay{position:absolute;inset:0;background:#17101be8;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center}
+.overlay.hidden{display:none}
+.modal{max-width:470px;width:100%;background:linear-gradient(155deg,#44304c,#2b2036);border:1px solid #80658a;border-radius:20px;padding:20px 17px;box-shadow:0 16px 40px #0008}
+.modal .big{font-size:48px;line-height:1.3}
+.modal h2{font-size:23px;margin:5px 0 8px}
+.modal p{color:#decfe0;font-size:14px;line-height:1.65;margin:8px 0 15px}
+.modal button{width:100%;background:linear-gradient(135deg,#ffd77e,#f2a94d);color:#38223a}
+.modeChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+.modal .modeBtn{width:100%;background:#30243a;color:#e8d9ed;border:1px solid #705b78;padding:11px 8px;font-size:13px}
+.modal .modeBtn.active{background:#5a3d63;border:2px solid #ffd477;color:#fff2cc;box-shadow:0 0 0 2px #ffd47722}
+.modeDesc{font-size:12px;color:#d8c9df;line-height:1.55;min-height:38px;margin:5px 0 12px}
+.footer{display:flex;justify-content:space-between;gap:10px;color:#a99bb1;font-size:11px;margin:10px 3px 0}
+@media(max-width:520px){body{padding:12px 9px 20px}.panel{padding:9px}.hud{gap:5px}.stat{padding:7px 3px}.stat .value{font-size:18px}.controls button{padding:11px 8px}#shockBtn{width:110px}#fullBtn{width:104px}.help{gap:6px}.tip{padding:8px;font-size:11px}}
+.panel:fullscreen{
+  width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;
+  border:0;border-radius:0;padding:
+  max(10px,env(safe-area-inset-top))
+  max(10px,env(safe-area-inset-right))
+  max(10px,env(safe-area-inset-bottom))
+  max(10px,env(safe-area-inset-left));
+  display:flex;flex-direction:column;gap:10px;overflow:hidden;
+  background:linear-gradient(155deg,#382844,#21172c);
+}
+.panel:fullscreen .hud{flex:0 0 auto;margin-bottom:0}
+.panel:fullscreen .gamebox{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.panel:fullscreen canvas{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
+.panel:fullscreen .controls{flex:0 0 auto;margin-top:0}
+.panel:fullscreen .help,.panel:fullscreen #status{display:none}
+.panel:fullscreen #banner{top:10px}
+
+.leaderboard{margin-top:14px;background:linear-gradient(155deg,#382844,#2a2036);border:1px solid #604b68;border-radius:18px;padding:14px;box-shadow:0 12px 30px #100b173d}
+.lb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.lb-head h2{font-size:19px;margin:0}
+.lb-tabs{display:flex;gap:7px;margin:8px 0 10px}
+.lb-tabs button{flex:1;background:#211a2b;color:#e9dced;border:1px solid #604b68;padding:9px 8px}
+.lb-tabs button.active{background:#72517d;border-color:#ffd477;color:#fff2cc}
+.lb-list{display:grid;gap:6px}
+.lb-row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:#211a2b;border:1px solid #51405a;border-radius:10px;padding:9px 10px;font-size:13px}
+.lb-rank{font-size:17px;text-align:center}
+.lb-score{font-weight:800;color:#8de1ba;font-variant-numeric:tabular-nums}
+.lb-muted{color:#c7b8cf;font-size:12px;text-align:center;padding:12px 4px}
+.lb-error{color:#ffb3a8}
+.submit-score{background:#211a2b;border:1px solid #6a526f;border-radius:12px;padding:12px;margin:10px 0;text-align:left}
+.submit-score label{display:block;font-size:12px;color:#d8c9df;margin-bottom:6px}
+.submit-score input{width:100%;border:1px solid #80658a;border-radius:9px;background:#17101e;color:#fff4df;padding:10px;font:inherit;margin-bottom:8px}
+.submit-score button{width:100%;background:#8de1ba;color:#1f2930;padding:10px}
+.submit-score button:disabled{opacity:.55}
+@media(max-width:520px){.leaderboard{padding:11px}.lb-head h2{font-size:17px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>🌰 栗子防衛戰</h1><div class="subtitle">蟻群大暴走｜CEDU 防蟻特勤隊訓練場</div></div>
+    <div class="pill">研究所警報：<b style="color:#ff9b83">全區失守</b></div>
+  </header>
+  <div class="panel">
+    <div class="hud">
+      <div class="stat"><div class="label" id="timeLabel">剩餘時間</div><div class="value" id="timeValue">45</div></div>
+      <div class="stat"><div class="label">生命值</div><div class="value" id="lifeValue">❤️❤️❤️</div></div>
+      <div class="stat"><div class="label">防衛分數</div><div class="value" id="scoreValue">0</div></div>
+      <div class="stat"><div class="label">連擊</div><div class="value" id="comboValue">×0</div></div>
+    </div>
+    <div class="gamebox">
+      <canvas id="game" width="600" height="600" aria-label="栗子防衛遊戲畫面"></canvas>
+      <div id="banner">守住中央的能源栗子！</div>
+      <div class="overlay" id="overlay">
+        <div class="modal" id="modal">
+          <div class="big">🐜🌰🐜</div>
+          <h2>能源栗子遭到包圍！</h2>
+          <p>螞蟻正從四面八方接近核心。<br><b>點擊螞蟻</b>消滅牠們，金色螞蟻分數更高。<br>先選擇你想挑戰的模式吧！</p>
+          <div class="modeChoices">
+            <button class="modeBtn active" id="timedModeBtn" type="button">⏱️ 限時模式</button>
+            <button class="modeBtn" id="endlessModeBtn" type="button">♾️ 無盡模式</button>
+          </div>
+          <div class="modeDesc" id="modeDesc">45 秒內盡可能得分。時間結束且核心未失守，就算防衛成功。</div>
+          <button id="modalActionBtn">開始限時防衛！</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="startBtn">開始遊戲</button>
+      <button id="shockBtn" disabled>🌰 自動震波　0%</button>
+      <button id="fullBtn" type="button">⛶ 全螢幕</button>
+    </div>
+    <div class="help">
+      <div class="tip">🐜 <b>普通螞蟻</b><br>點掉 +10 分，連續命中會累積連擊。</div>
+      <div class="tip">👑 <b>黃金蟻</b><br>點掉 +35 分，還會額外補充震波能量。</div>
+      <div class="tip">✨ <b>螢火蟲</b><br>點一下 +20 分、補充震波能量；限時模式另 +3 秒。</div>
+      <div class="tip">💥 <b>栗子震波</b><br>能量滿 100% 後自動清除畫面上的敵人，不必按按鈕！</div>
+    </div>
+    <div id="status">等待特勤隊員就位……</div>
+  </div>
+
+  <section class="leaderboard" aria-label="線上排行榜">
+    <div class="lb-head"><h2>🏆 栗子防衛戰線上排行榜</h2><span class="pill" id="lbStatus">連線中…</span></div>
+    <div class="lb-tabs">
+      <button type="button" id="lbTimed" class="active">⏱️ 限時模式</button>
+      <button type="button" id="lbEndless">♾️ 無盡模式</button>
+    </div>
+    <div class="lb-list" id="lbList"><div class="lb-muted">正在讀取排行榜…</div></div>
+  </section>
+
+  <div class="footer"><span>栗子能源署・防蟻特勤隊</span><span>最高紀錄：<b id="bestValue">0</b></span></div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+
+  // Supabase 公開連線設定（Publishable Key 可放在前端；切勿放 Secret Key）
+  const SUPABASE_URL = 'https://qvcbsasuswbjrcimuscs.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qtvQpdIoxs72OVCJkvUxcw_8EiGauBx';
+  let leaderboardMode = 'timed';
+  let scoreSubmitted = false;
+  const medal = n => n===0?'🥇':n===1?'🥈':n===2?'🥉':String(n+1);
+  async function loadLeaderboard(mode=leaderboardMode){
+    leaderboardMode = mode;
+    $('lbTimed').classList.toggle('active',mode==='timed');
+    $('lbEndless').classList.toggle('active',mode==='endless');
+    $('lbStatus').textContent = '讀取中…';
+    $('lbList').innerHTML = '<div class="lb-muted">正在讀取排行榜…</div>';
+    try{
+      const url = SUPABASE_URL + '/rest/v1/scores?select=nickname,score,created_at&mode=eq.' +
+        encodeURIComponent(mode) + '&order=score.desc,created_at.asc&limit=100';
+      const res = await fetch(url,{headers:{apikey:SUPABASE_KEY}});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const rows = await res.json();
+      $('lbStatus').textContent = '已連線';
+      if(!rows.length){
+        $('lbList').innerHTML = '<div class="lb-muted">目前還沒有紀錄，成為第一位上榜的玩家吧！🌰</div>';
+        return;
+      }
+      $('lbList').innerHTML = rows.map((r,i)=>
+        '<div class="lb-row"><div class="lb-rank">'+medal(i)+'</div><div>'+escapeHtml(r.nickname)+'</div><div class="lb-score">'+Number(r.score).toLocaleString()+'</div></div>'
+      ).join('');
+    }catch(err){
+      $('lbStatus').textContent = '連線失敗';
+      $('lbList').innerHTML = '<div class="lb-muted lb-error">排行榜暫時無法讀取。請確認 Supabase 資料表與 SELECT 政策已建立。</div>';
+      console.error('Leaderboard load failed:',err);
+    }
+  }
+  function escapeHtml(value){
+    return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  async function submitScore(){
+    const input = $('playerNickname');
+    const button = $('submitScoreBtn');
+    const nickname = (input.value || '').trim().slice(0,16);
+    if(!nickname){input.focus();say('請先輸入 1～16 個字的玩家暱稱！');return;}
+    localStorage.setItem('chestnutDefenseNickname',nickname);
+    button.disabled = true; button.textContent = '上傳中…';
+    try{
+      const res = await fetch(SUPABASE_URL + '/rest/v1/scores',{
+        method:'POST',
+        headers:{
+          apikey:SUPABASE_KEY,
+          'Content-Type':'application/json',
+          Prefer:'return=minimal'
+        },
+        body:JSON.stringify({nickname,mode:gameMode,score:Math.max(0,Math.floor(score))})
+      });
+      if(!res.ok){
+        const detail = await res.text();
+        throw new Error('HTTP '+res.status+' '+detail);
+      }
+      scoreSubmitted = true;
+      button.textContent = '✓ 已上傳';
+      say('分數已成功送上線上排行榜！');
+      loadLeaderboard(gameMode);
+    }catch(err){
+      button.disabled = false; button.textContent = '重新上傳分數';
+      say('上傳失敗，請確認資料表政策與網路連線。');
+      console.error('Score submit failed:',err);
+    }
+  }
+  $('lbTimed').addEventListener('click',()=>loadLeaderboard('timed'));
+  $('lbEndless').addEventListener('click',()=>loadLeaderboard('endless'));
+  const W = 600, H = 600, cx = W/2, cy = H/2;
+  let running = false, raf = 0, last = 0, elapsed = 0, timeLeft = 45;
+  let score = 0, lives = 3, combo = 0, charge = 0, gameMode = 'timed';
+  let bugs = [], particles = [], spawnClock = 0, nextBoss = 13, shake = 0;
+  let best = 0;
+  function bestKey(){ return 'chestnutDefenseBest_' + gameMode; }
+  function loadBest(){
+    const saved = localStorage.getItem(bestKey());
+    best = Number(saved !== null ? saved : (gameMode === 'timed' ? (localStorage.getItem('chestnutDefenseBest') || 0) : 0));
+    $('bestValue').textContent = best;
+  }
+  function formatTime(seconds){
+    const total = Math.max(0, Math.floor(seconds));
+    return Math.floor(total/60) + ':' + String(total%60).padStart(2,'0');
+  }
+  function modePickerMarkup(){
+    return '<div class="modeChoices">' +
+      '<button class="modeBtn" id="timedModeBtn" type="button">⏱️ 限時模式</button>' +
+      '<button class="modeBtn" id="endlessModeBtn" type="button">♾️ 無盡模式</button>' +
+      '</div><div class="modeDesc" id="modeDesc"></div>';
+  }
+  function setMode(mode){
+    gameMode = mode;
+    loadBest();
+    $('timeLabel').textContent = mode === 'timed' ? '剩餘時間' : '生存時間';
+    $('timeValue').textContent = mode === 'timed' ? '45' : '0:00';
+    const timedBtn = $('timedModeBtn');
+    const endlessBtn = $('endlessModeBtn');
+    if(timedBtn) timedBtn.classList.toggle('active', mode === 'timed');
+    if(endlessBtn) endlessBtn.classList.toggle('active', mode === 'endless');
+    const desc = $('modeDesc');
+    if(desc) desc.textContent = mode === 'timed'
+      ? '45 秒內盡可能得分。時間結束且核心未失守，就算防衛成功。'
+      : '沒有倒數時間，敵人會越來越快。生命值歸零才結束，挑戰最高分與生存時間！';
+    const action = $('modalActionBtn');
+    if(action) action.textContent = mode === 'timed' ? '開始限時防衛！' : '開始無盡挑戰！';
+    $('banner').textContent = mode === 'timed' ? '限時模式｜守住能源栗子！' : '無盡模式｜挑戰生存極限！';
+  }
+  function bindModePicker(){
+    $('timedModeBtn').addEventListener('click',()=>setMode('timed'));
+    $('endlessModeBtn').addEventListener('click',()=>setMode('endless'));
+    setMode(gameMode);
+
+    // 暱稱與上傳按鈕只存在於結算畫面；一般模式選單沒有這些元素。
+    const nicknameInput = $('playerNickname');
+    if(nicknameInput){
+      nicknameInput.value = localStorage.getItem('chestnutDefenseNickname') || '';
+    }
+    const submitButton = $('submitScoreBtn');
+    if(submitButton){
+      submitButton.addEventListener('click',()=>{
+        const modeName = gameMode === 'timed' ? '限時模式' : '無盡模式';
+        if(window.confirm('確定要將 '+score+' 分上傳到「'+modeName+'」排行榜嗎？')){
+          submitScore();
+        }
+      });
+    }
+  }
+  function showModeMenu(){
+    $('modal').innerHTML = '<div class="big">🐜🌰🐜</div><h2>選擇防衛模式</h2>' +
+      '<p>點擊螞蟻守住能源核心。你想進行短時間衝刺，還是挑戰極限生存？</p>' +
+      modePickerMarkup() + '<button id="modalActionBtn">開始防衛！</button>';
+    bindModePicker();
+    $('modalActionBtn').addEventListener('click',startGame);
+    $('overlay').classList.remove('hidden');
+  }
+  loadBest();
+
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function updateHud(){
+    $('timeLabel').textContent = gameMode === 'timed' ? '剩餘時間' : '生存時間';
+    $('timeValue').textContent = gameMode === 'timed' ? String(Math.max(0, Math.ceil(timeLeft))) : formatTime(elapsed);
+    $('lifeValue').textContent = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(3-Math.max(0,lives));
+    $('scoreValue').textContent = score;
+    $('comboValue').textContent = '×' + combo;
+    $('shockBtn').textContent = '🌰 自動震波　' + Math.floor(charge) + '%';
+    $('shockBtn').disabled = true;
+    $('bestValue').textContent = best;
+  }
+  function say(text){ $('status').textContent = text; }
+
+  function spawn(kind='ant'){
+    const edge = Math.floor(Math.random()*4);
+    let x,y;
+    if(edge===0){x=rand(25,W-25);y=-30;}
+    else if(edge===1){x=W+30;y=rand(25,H-25);}
+    else if(edge===2){x=rand(25,W-25);y=H+30;}
+    else{x=-30;y=rand(25,H-25);}
+    const dx=cx-x, dy=cy-y, d=Math.hypot(dx,dy)||1;
+    const speedScale = 1 + elapsed*0.014;
+    if(kind==='boss'){
+      bugs.push({kind,x,y,vx:dx/d*rand(43,52)*speedScale,vy:dy/d*rand(43,52)*speedScale,r:46,hp:3,maxHp:3,emoji:'👑🐜',value:120});
+    }else if(kind==='firefly'){
+      bugs.push({kind,x,y,vx:dx/d*rand(32,43),vy:dy/d*rand(32,43),r:23,emoji:'✨',value:20});
+    }else if(kind==='gold'){
+      bugs.push({kind,x,y,vx:dx/d*rand(78,100)*speedScale,vy:dy/d*rand(78,100)*speedScale,r:33,emoji:'🐜',value:35,glow:true});
+    }else{
+      bugs.push({kind:'ant',x,y,vx:dx/d*rand(72,94)*speedScale,vy:dy/d*rand(72,94)*speedScale,r:30,emoji:'🐜',value:10});
+    }
+  }
+  function burst(x,y,emoji,color='#ffe39c'){
+    for(let i=0;i<9;i++){
+      const a=rand(0,Math.PI*2), s=rand(45,180);
+      particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.35,.7),max:.7,emoji:i%3===0?emoji:'✦',color});
+    }
+  }
+  function hitBug(index){
+    const b=bugs[index];
+    if(!b)return;
+    if(b.kind==='boss' && b.hp>1){
+      b.hp--; combo++; charge=Math.min(100,charge+8);
+      burst(b.x,b.y,'💢','#ffc96b');
+      say('蟻后還沒倒下！再點 ' + b.hp + ' 下！');
+      updateHud();
+      if(charge >= 100) shockwave();
+      return;
+    }
+    bugs.splice(index,1);
+    if(b.kind==='firefly'){
+      score+=20;
+      if(gameMode === 'timed') timeLeft=Math.min(55,timeLeft+3);
+      combo++;
+      charge=Math.min(100,charge+5);
+      burst(b.x,b.y,'✨','#9fffe0');
+      say(gameMode === 'timed' ? '螢火蟲帶來補給！+20 分、+3 秒' : '螢火蟲帶來補給！+20 分');
+    }else{
+      const points=b.kind==='boss'?120:b.kind==='gold'?35:10;
+      combo++;
+      const multiplier=1+Math.floor(combo/5);
+      score+=points*multiplier;
+      charge=Math.min(100,charge+(b.kind==='boss'?35:b.kind==='gold'?22:9));
+      burst(b.x,b.y,'✦',b.kind==='gold'?'#ffd36c':'#ffb5a3');
+      if(b.kind==='boss') say('蟻后退散！+'+(points*multiplier)+' 分！');
+      else if(b.kind==='gold') say('黃金螞蟻捕獲！+'+(points*multiplier)+' 分！');
+      else say(combo>=5?'連擊 x'+combo+'！分數加倍中！':'命中！+'+(points*multiplier)+' 分');
+    }
+    updateHud();
+    if(charge >= 100) shockwave();
+  }
+  function pointer(e){
+    if(!running)return;
+    const rect=canvas.getBoundingClientRect();
+
+    // canvas 在全螢幕時可能會因 object-fit:contain 留下上下或左右空白。
+    // 先計算遊戲畫布真正顯示的範圍，再把觸控座標換算回 600×600 的正方形遊戲座標。
+    const scale = Math.min(rect.width / W, rect.height / H);
+    const drawnWidth = W * scale;
+    const drawnHeight = H * scale;
+    const offsetX = (rect.width - drawnWidth) / 2;
+    const offsetY = (rect.height - drawnHeight) / 2;
+    const localX = e.clientX - rect.left - offsetX;
+    const localY = e.clientY - rect.top - offsetY;
+
+    // 點在畫布實際內容以外的留白時，不觸發任何碰撞。
+    if(localX < 0 || localY < 0 || localX > drawnWidth || localY > drawnHeight) return;
+
+    const x = localX / scale;
+    const y = localY / scale;
+    for(let i=bugs.length-1;i>=0;i--){
+      const b=bugs[i];
+      if(Math.hypot(x-b.x,y-b.y) <= b.r+24){
+        hitBug(i); return;
+      }
+    }
+  }
+  canvas.addEventListener('pointerdown', pointer);
+
+  function shockwave(){
+    if(!running || charge<100)return;
+    charge=0; let cleared=0;
+    for(let i=bugs.length-1;i>=0;i--){
+      if(bugs[i].kind!=='firefly'){burst(bugs[i].x,bugs[i].y,'💥','#e6c8ff');bugs.splice(i,1);cleared++;}
+    }
+    score+=cleared*8; combo+=cleared; shake=13;
+    say('能量充滿！自動栗子震波發動，清除了 '+cleared+' 隻敵人！');
+    updateHud();
+  }
+  // 震波改為自動發動，不再要求玩家分心點按按鈕。
+
+  const fullBtn = $('fullBtn');
+  const gamePanel = document.querySelector('.panel');
+  async function toggleFullscreen(){
+    try{
+      if(document.fullscreenElement){
+        await document.exitFullscreen();
+      }else if(gamePanel.requestFullscreen){
+        await gamePanel.requestFullscreen();
+      }else{
+        say('目前瀏覽器不支援網頁全螢幕，請使用瀏覽器的全螢幕功能。');
+      }
+    }catch(err){
+      say('無法切換全螢幕；可以試著用 Chrome 開啟這個遊戲檔案。');
+    }
+  }
+  fullBtn.addEventListener('click',toggleFullscreen);
+  document.addEventListener('fullscreenchange',()=>{
+    fullBtn.textContent = document.fullscreenElement ? '↙ 退出全螢幕' : '⛶ 全螢幕';
+  });
+
+  function drawBackground(){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1c352b');g.addColorStop(1,'#263b2c');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.16;ctx.strokeStyle='#c2d49d';ctx.lineWidth=1;
+    for(let x=25;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=25;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.globalAlpha=1;
+    // outer warning ring
+    ctx.beginPath();ctx.arc(cx,cy,105,0,Math.PI*2);ctx.strokeStyle='#d1a35c88';ctx.lineWidth=3;ctx.setLineDash([9,9]);ctx.stroke();ctx.setLineDash([]);
+    // core aura
+    const aura=ctx.createRadialGradient(cx,cy,12,cx,cy,100);
+    aura.addColorStop(0,'#f9cf6c55');aura.addColorStop(1,'#f9cf6c00');
+    ctx.fillStyle=aura;ctx.beginPath();ctx.arc(cx,cy,100,0,Math.PI*2);ctx.fill();
+    ctx.font='68px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🌰',cx,cy+3);
+    ctx.font='bold 15px system-ui';ctx.fillStyle='#ffedb7';ctx.fillText('能源核心',cx,cy+62);
+  }
+  function draw(){
+    ctx.save();
+    if(shake>0){ctx.translate(rand(-shake,shake),rand(-shake,shake));shake*=.82;}
+    drawBackground();
+    // 限時模式顯示倒數環；無盡模式不顯示時間進度環。
+    if(gameMode === 'timed'){
+      ctx.beginPath();ctx.arc(cx,cy,119,-Math.PI/2,-Math.PI/2+Math.PI*2*(timeLeft/45));
+      ctx.strokeStyle='#ffd477';ctx.lineWidth=5;ctx.stroke();
+    }
+    for(const b of bugs){
+      ctx.save();
+      if(b.glow){ctx.shadowColor='#ffdc75';ctx.shadowBlur=22;}
+      ctx.font=(b.kind==='boss'?'66px':b.kind==='firefly'?'46px':'54px')+' system-ui';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(b.kind==='boss'?'👑🐜':b.emoji,b.x,b.y);
+      if(b.kind==='boss'){
+        ctx.shadowBlur=0;ctx.fillStyle='#281c2b';ctx.fillRect(b.x-27,b.y-39,54,6);
+        ctx.fillStyle='#ff7777';ctx.fillRect(b.x-27,b.y-39,54*(b.hp/b.maxHp),6);
+      }
+      ctx.restore();
+    }
+    for(const p of particles){
+      ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.font='20px system-ui';ctx.textAlign='center';ctx.fillStyle=p.color;ctx.fillText(p.emoji,p.x,p.y);
+    }
+    ctx.globalAlpha=1;ctx.restore();
+  }
+  function tick(now){
+    if(!running)return;
+    const dt=Math.min(.04,(now-last)/1000||0);last=now;
+    elapsed+=dt;
+    if(gameMode === 'timed') timeLeft-=dt;
+    spawnClock+=dt;
+    const interval=Math.max(.34,.95-elapsed*.012);
+    if(spawnClock>=interval){spawnClock=0;const r=Math.random();spawn(r<.1?'firefly':r<.2?'gold':'ant');}
+    if(elapsed>=nextBoss){spawn('boss');nextBoss+=13;say('警報！大型蟻后出現！');}
+    const d2=bugs;
+    for(let i=d2.length-1;i>=0;i--){
+      const b=d2[i];b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(Math.hypot(cx-b.x,cy-b.y)<76){
+        d2.splice(i,1);
+        if(b.kind==='firefly'){
+          score+=5;
+          if(gameMode === 'timed') timeLeft=Math.min(55,timeLeft+1);
+        }else{
+          lives--;combo=0;shake=12;
+          burst(cx+rand(-30,30),cy+rand(-30,30),'💥','#ff7d78');
+          say('糟糕！一隻螞蟻闖進核心！生命值 -1');
+        }
+        updateHud();
+      }
+    }
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.life-=dt;
+      if(p.life<=0)particles.splice(i,1);
+    }
+    if(gameMode === 'timed' && timeLeft<=0){timeLeft=0;endGame(true);return;}
+    if(lives<=0){endGame(false);return;}
+    if(gameMode === 'timed'){
+      if(Math.ceil(timeLeft)!==Math.ceil(timeLeft+dt)) updateHud();
+    }else if(Math.floor(elapsed)!==Math.floor(elapsed-dt)){
+      updateHud();
+    }
+    draw();raf=requestAnimationFrame(tick);
+  }
+  function endGame(won){
+    running=false;cancelAnimationFrame(raf);
+    if(score>best){
+      best=score;
+      localStorage.setItem(bestKey(),String(best));
+    }
+    updateHud();
+    $('banner').textContent=won?'限時防衛成功！':'核心失守！';
+    const resultTitle = won ? '成功守住能源栗子！' : (gameMode === 'endless' ? '挑戰結束！' : '能源核心失守！');
+    const resultLine = gameMode === 'endless'
+      ? '本次生存時間：<b>' + formatTime(elapsed) + '</b>'
+      : (won ? '成功撐過 45 秒！' : '防衛時間：<b>' + formatTime(elapsed) + '</b>');
+    $('modal').innerHTML =
+      '<div class="big">'+(won?'🏆🌰':'🫠🐜')+'</div>'+
+      '<h2>'+resultTitle+'</h2>'+
+      '<p>本次防衛分數：<b style="color:#ffd477;font-size:24px">'+score+'</b><br>'+
+      resultLine+'<br>此模式最高紀錄：<b>'+best+'</b></p>'+
+      '<div class="submit-score"><label for="playerNickname">玩家暱稱（最多 16 字）</label>'+
+      '<input id="playerNickname" maxlength="16" autocomplete="nickname" placeholder="輸入你的栗子代號">'+
+      '<button id="submitScoreBtn" type="button">準備上傳</button></div>'+
+      modePickerMarkup()+
+      '<button id="modalActionBtn">再挑戰一次！</button>';
+    bindModePicker();
+    $('modalActionBtn').addEventListener('click',startGame);
+    $('overlay').classList.remove('hidden');
+    $('startBtn').textContent='選擇模式';
+    say(won?'任務完成！栗子文明暫時安全。':'任務結束！再挑戰一次吧！');
+  }
+  function startGame(){
+    cancelAnimationFrame(raf);
+    running=true;elapsed=0;timeLeft=45;score=0;lives=3;combo=0;charge=0;
+    bugs=[];particles=[];spawnClock=.3;nextBoss=13;shake=0;last=performance.now();
+    $('overlay').classList.add('hidden');
+    $('banner').textContent = gameMode === 'timed' ? '限時模式｜守住能源栗子！' : '無盡模式｜挑戰生存極限！';
+    $('startBtn').textContent='重新開始';
+    say(gameMode === 'timed' ? '45 秒防衛開始！快點掉螞蟻！' : '無盡挑戰開始！撐得越久越困難！');
+    updateHud();draw();raf=requestAnimationFrame(tick);
+  }
+  $('startBtn').addEventListener('click',()=>{
+    if(running){startGame();}
+    else{showModeMenu();}
+  });
+  function idleDraw(){
+    drawBackground();
+    ctx.font='42px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🐜',165,100);ctx.fillText('🐜',625,115);ctx.fillText('🐜',180,390);ctx.fillText('✨',650,385);
+  }
+  idleDraw();updateHud();showModeMenu();loadLeaderboard('timed');
+})();
+</script>
+</body>
+</html>
