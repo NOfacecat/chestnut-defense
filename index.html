@@ -264,7 +264,10 @@ button:active{transform:scale(.98)}
       '<p>點擊螞蟻守住能源核心。你想進行短時間衝刺，還是挑戰極限生存？</p>' +
       modePickerMarkup() + '<button id="modalActionBtn">開始防衛！</button>';
     bindModePicker();
-    $('modalActionBtn').addEventListener('click',startGame);
+    $('modalActionBtn').addEventListener('click',()=>{
+  alert('按鈕事件有觸發！');
+  startGame();
+  });
     $('overlay').classList.remove('hidden');
   }
   loadBest();
