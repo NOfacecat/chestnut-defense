@@ -161,7 +161,7 @@ button:active{transform:scale(.98)}
     try{
       const url = SUPABASE_URL + '/rest/v1/scores?select=nickname,score,created_at&mode=eq.' +
         encodeURIComponent(mode) + '&order=score.desc,created_at.asc&limit=100';
-      const res = await fetch(url,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
+      const res = await fetch(url,{headers:{apikey:SUPABASE_KEY}});
       if(!res.ok) throw new Error('HTTP '+res.status);
       const rows = await res.json();
       $('lbStatus').textContent = '已連線';
@@ -193,7 +193,6 @@ button:active{transform:scale(.98)}
         method:'POST',
         headers:{
           apikey:SUPABASE_KEY,
-          Authorization:'Bearer '+SUPABASE_KEY,
           'Content-Type':'application/json',
           Prefer:'return=minimal'
         },
